@@ -1,0 +1,10 @@
+{
+  "name": "swingaway",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "sharp": "0.34.5"
+  }
+}
