@@ -17,11 +17,11 @@ const archive=await fs.readFile('node_modules/@sparticuz/chromium/bin/al2023.tar
 execFileSync('tar',['-x','-C',libRoot],{input:brotliDecompressSync(archive)});
 async function libraryDirs(dir){const result=[];const entries=await fs.readdir(dir,{withFileTypes:true});if(entries.some(e=>e.name.includes('.so')))result.push(dir);for(const e of entries){if(e.isDirectory())result.push(...await libraryDirs(path.join(dir,e.name)))}return result}
 const dirs=await libraryDirs(libRoot);const env={...process.env,LD_LIBRARY_PATH:[...dirs,process.env.LD_LIBRARY_PATH||''].filter(Boolean).join(':')};console.log('Chromium bundled library directories: '+dirs.join(', '));
-const browser=await chromium.launch({executablePath:bin,args:chromiumBinary.args,headless:true,env});await fs.mkdir(root+'/qa',{recursive:true});
+const launch=()=>chromium.launch({executablePath:bin,args:chromiumBinary.args,headless:true,env});await fs.mkdir(root+'/qa',{recursive:true});
 const errors=[];
 try{
 for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['mobile',390,844,true]]){
-const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:'light'});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));await page.goto(base,{waitUntil:'networkidle',timeout:30000});
+const browser=await launch();try{const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:'light'});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));await page.goto(base,{waitUntil:'networkidle',timeout:30000});
 await page.evaluate(async()=>{for(const img of document.images){img.loading='eager';await img.decode()}await document.fonts.ready});
 if(await page.locator('.hero-photo').isVisible()===false)throw Error('Hero photo hidden '+name);
 if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow '+name);
@@ -42,8 +42,8 @@ if(!(await page.locator('#totalBudget').textContent()).includes('$'))throw Error
 await page.locator('#themeToggle').click();
 if(await page.locator('html').getAttribute('data-theme')!=='dark')throw Error('Dark mode toggle failed');
 await page.locator('#planner').scrollIntoViewIfNeeded();await page.screenshot({path:root+'/qa/'+name+'-dark.png',fullPage:true,animations:'disabled'});
-await ctx.close();console.log('PASS '+name+' browser render, all visible photos, roster, trip budget and night mode');
+console.log('PASS '+name+' browser render, all visible photos, roster, trip budget and night mode');}finally{await browser.close().catch(()=>{});}
 }
 if(errors.length)throw Error(errors.join('\n'));
-}finally{await browser.close();server.close()}
+}finally{server.close()}
 console.log('Desktop and mobile browser tests passed; screenshots saved in /qa/');
