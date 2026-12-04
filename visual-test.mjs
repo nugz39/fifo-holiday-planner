@@ -1,13 +1,23 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { brotliDecompressSync } from 'node:zlib';
+import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import chromiumBinary from '@sparticuz/chromium';
 const root=path.resolve('dist');
 const contentTypes={'.html':'text/html; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain'};
 const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname;const filename=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!filename.startsWith(root+'/'))throw Error('invalid path');const data=await fs.readFile(filename);res.writeHead(200,{'Content-Type':contentTypes[path.extname(filename)]||'application/octet-stream'});res.end(data)}catch{res.writeHead(404);res.end('Not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({executablePath:await chromiumBinary.executablePath(),args:chromiumBinary.args,headless:true});await fs.mkdir(root+'/qa',{recursive:true});
+const base='http://127.0.0.1:'+server.address().port;
+const bin=await chromiumBinary.executablePath();
+// Vercel build hosts are not Lambda runtimes; explicitly load bundled AL2023 shared libraries.
+const libRoot='/tmp/swingaway-browser-libs';await fs.mkdir(libRoot,{recursive:true});
+const archive=await fs.readFile('node_modules/@sparticuz/chromium/bin/al2023.tar.br');
+execFileSync('tar',['-x','-C',libRoot],{input:brotliDecompressSync(archive)});
+async function libraryDirs(dir){const result=[];const entries=await fs.readdir(dir,{withFileTypes:true});if(entries.some(e=>e.name.includes('.so')))result.push(dir);for(const e of entries){if(e.isDirectory())result.push(...await libraryDirs(path.join(dir,e.name)))}return result}
+const dirs=await libraryDirs(libRoot);const env={...process.env,LD_LIBRARY_PATH:[...dirs,process.env.LD_LIBRARY_PATH||''].filter(Boolean).join(':')};console.log('Chromium bundled library directories: '+dirs.join(', '));
+const browser=await chromium.launch({executablePath:bin,args:chromiumBinary.args,headless:true,env});await fs.mkdir(root+'/qa',{recursive:true});
 const errors=[];
 try{
 for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['mobile',390,844,true]]){
