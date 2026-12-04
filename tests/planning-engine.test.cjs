@@ -1,0 +1,17 @@
+const assert=require("node:assert/strict");
+const {dayNumber,dayISO,roster,status,plan,bestPlans}=require("../assets/planning-engine.js");
+const r=roster({start:"2026-12-01",on:14,off:7});
+assert.equal(status(r,dayNumber("2026-12-14")),"work");
+assert.equal(status(r,dayNumber("2026-12-15")),"off");
+const p=plan(r,dayNumber("2026-12-15"),27,0,0);
+assert.equal(p.leave.length,14);assert.equal(p.daysOff,28);assert.equal(p.next,"2027-01-12");
+assert.equal(plan(r,dayNumber("2026-12-15"),4,1,1).leave.length,1);
+assert.equal(dayISO(dayNumber("2028-02-28")+1),"2028-02-29");
+assert.equal(status(roster({start:"2026-12-30",on:2,off:3}),dayNumber("2027-01-01")),"off");
+assert.equal(plan(r,dayNumber("2026-11-30"),2,0,0),null);
+const opts={start:"2026-12-15",end:"2027-01-11",minNights:3,maxLeave:14,out:0,back:0};
+const ps=bestPlans(r,opts);assert.equal(ps[0].nights,27);assert.equal(ps[0].leave.length,14);
+assert.ok(bestPlans(r,{...opts,maxLeave:0}).every(x=>x.leave.length===0));
+assert.throws(()=>dayNumber("2026-02-30"));
+assert.throws(()=>roster({start:"2026-12-01",on:0,off:7}));
+console.log("SwingAway planning-engine tests passed");

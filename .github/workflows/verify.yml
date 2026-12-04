@@ -1,0 +1,27 @@
+name: SwingAway verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node tests/planning-engine.test.cjs
+      - name: Install pinned browser test library
+        run: npm install --prefix "$RUNNER_TEMP/swingaway-tests" --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - name: Test desktop and mobile Chromium
+        run: NODE_PATH="$RUNNER_TEMP/swingaway-tests/node_modules" CHROME_BIN="$(command -v google-chrome)" node tests/browser-smoke.cjs
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        if: always()
+        with:
+          name: swingaway-rendered-screenshots
+          path: test-screenshots/
+          if-no-files-found: ignore
+          retention-days: 3
