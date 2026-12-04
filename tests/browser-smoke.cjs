@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
  try{
  const output=path.join(root,'test-screenshots');fs.mkdirSync(output,{recursive:true});
  for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
- const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',colorScheme:'light'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
  await page.goto('http://127.0.0.1:'+server.address().port);
  assert.equal(await page.locator('#annualCalendar .annual-month').count(),1);
@@ -35,10 +35,10 @@ const server=http.createServer((req,res)=>{
  await page.locator('#closeTrip').click();await buttons.nth(1).click();assert.equal(await page.locator('#fare').inputValue(),'');
  await page.locator('#closeTrip').click();await buttons.nth(0).click();assert.equal(await page.locator('#fare').inputValue(),'500');
  await page.locator('#save').click();assert.equal(await page.evaluate(()=>!!localStorage.getItem('swingaway-roster-v1')),true);
- await page.locator('#annual').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-calendar.png')});
- await page.locator('#leavePlanner').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-leave.png')});
+ await page.locator('#annual').evaluate(e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(output,name+'-calendar.png')});
+ await page.locator('#leavePlanner').evaluate(e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(output,name+'-leave.png')});
  await page.locator('#themeToggle').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
- await page.locator('#annual').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,name+'-dark.png')});
+ await page.locator('#annual').evaluate(e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(output,name+'-dark.png')});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow: '+name);
  assert.deepEqual(errors,[]);await page.close();console.log('PASS '+name+' rendered browser interactions (mock travel provider; zero live searches)');
  }
