@@ -434,7 +434,7 @@ function renderRosterCalendar(w){const el=$('rosterCalendar');el.replaceChildren
  pauseButton.addEventListener('click',()=>{paused=!paused;updatePause();schedule()});
  gallery.addEventListener('mouseenter',()=>{hovered=true;schedule()});
  gallery.addEventListener('mouseleave',()=>{hovered=false;schedule()});
- gallery.addEventListener('focusin',e=>{if(!gallery.contains(e.relatedTarget)){paused=true;updatePause();schedule()}});
+ gallery.addEventListener('focusin',e=>{if(e.target!==pauseButton){paused=true;updatePause();schedule()}});
  gallery.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(active+(e.key==='ArrowLeft'?-1:1),true)}});
  document.addEventListener('visibilitychange',schedule);
  if('IntersectionObserver' in window){new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;schedule()},{threshold:0.1}).observe(gallery)}
