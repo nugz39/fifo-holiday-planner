@@ -60,7 +60,21 @@ check((await page.locator('#travelDestination').inputValue()).includes('Bali'),'
 await page.locator('#travelOrigin').fill('Adelaide (ADL)');
 await page.locator('#travelStart').fill(year+'-02-01');await page.locator('#travelEnd').fill(year+'-02-10');
 const modes=[['flights','lonMXCoATX2'],['hotels','9UGIiIqATX2'],['packages','JRqQVquATX2'],['cars','1Xh1XuxATX2'],['activities','QEGliHwATX2']];
-for(const [mode,code] of modes){await page.locator('[data-mode="'+mode+'"]').click();const hasCabin=mode==='flights'||mode==='packages';check(await page.locator('#travelCabin').isVisible()===hasCabin,'Cabin visibility '+mode);if(hasCabin)await page.locator('#travelCabin').selectOption('Business');await page.locator('#travelSubmit').click();check(await page.locator('#travelHandoff').isVisible(),'Public search '+mode);check((await page.locator('#travelDetails').textContent()).includes('Cabin class: Business')===hasCabin,'Cabin summary '+mode);check(await page.locator('#travelPartner').getAttribute('href')==='https://www.trip.com/t/'+code,'Correct tracked link '+mode);check(await page.locator('#fifo').isHidden(),'No roster requirement '+mode);}
+await page.route('https://www.trip.com/t/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Trip.com outbound destination test</body></html>'}));
+for(const [mode,code] of modes){
+await page.goto(base+'/#travel',{waitUntil:'networkidle'});
+await page.locator('[data-mode="'+mode+'"]').click();
+const hasCabin=mode==='flights'||mode==='packages';
+check(await page.locator('#travelCabin').isVisible()===hasCabin,'Cabin visibility '+mode);
+if(hasCabin){await page.locator('#travelOrigin').fill('Adelaide (ADL)');await page.locator('#travelCabin').selectOption('Business')}
+await page.locator('#travelDestination').fill('Bali (DPS)');await page.locator('#travelStart').fill(year+'-02-01');if(mode!=='activities')await page.locator('#travelEnd').fill(year+'-02-10');
+check(await page.locator('#fifo').isHidden(),'No roster requirement '+mode);
+check(await page.locator('#travelHandoff,#travelCopy').count()===0,'No intermediary confirmation or copy button');
+const target='https://www.trip.com/t/'+code;
+await Promise.all([page.waitForURL(target),page.locator('#travelSubmit').click()]);
+check(page.url()===target,'One-click direct tracked navigation '+mode);
+}
+await page.goto(base+'/#travel',{waitUntil:'networkidle'});
 await page.locator('.fifo-promo a').click();await page.locator('#planner').waitFor({state:'visible'});
 await page.locator('#pattern').selectOption('14,7');
 await page.locator('#start').fill(anchor);
@@ -82,7 +96,7 @@ await first.getByText('Change dates or shorten this holiday',{exact:true}).click
 await first.locator('input[type=number]').fill('2');await first.getByRole('button',{name:'Update dates'}).click();
 check((await first.textContent()).includes('2 nights'),'Shorten holiday');
 await first.getByRole('button',{name:'Search travel with these dates'}).click();
-await page.locator('#travelHandoff').waitFor({state:'visible'});
+await page.locator('#travelForm').waitFor({state:'visible'});
 check((await page.locator('#travelOrigin').inputValue()).includes('ADL')&&(await page.locator('#travelDestination').inputValue()).includes('DPS')&&await page.locator('#travelChildren').inputValue()==='2'&&await page.locator('#travelAges').inputValue()==='1,4','FIFO to travel transfer');
 check(await page.evaluate(()=>{const a=document.querySelector('#travelStart').value,b=document.querySelector('#travelEnd').value;return (Date.parse(b)-Date.parse(a))/86400000===2}),'Edited FIFO dates transferred');
 check(await page.locator('#travelFifoNotice').isVisible(),'Return buffer notice');
@@ -101,7 +115,7 @@ const expected=await page.evaluate(()=>{const E=globalThis.SwingAwayPlanner,r=E.
 check((await first.textContent()).includes('10 nights')&&(await first.textContent()).includes(expected+' rostered leave shifts'),'Scenario C exact minimum leave '+expected);
 check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Results overflow');
 check(await page.locator('#annualCalendar .annual-day').count()>0,'Annual calendar engine loads');
-console.log('PASS '+name+' public five-service travel search, FIFO handoff, roster scenarios, direct affiliate links, leave engine and persistence');
+console.log('PASS '+name+' direct one-click navigation for five Trip.com links (intercepted outbound requests), FIFO handoff, roster scenarios, leave engine and persistence');
 await page.locator('#themeToggle').click();
 if(await page.locator('html').getAttribute('data-theme')!=='dark')throw Error('Dark mode toggle failed');
 await page.locator('#planner').scrollIntoViewIfNeeded();await page.screenshot({path:root+'/qa/'+name+'-dark.png',fullPage:true,animations:'disabled'});
