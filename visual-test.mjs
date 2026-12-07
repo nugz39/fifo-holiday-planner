@@ -25,28 +25,28 @@ const browser=await launch();try{const ctx=await browser.newContext({viewport:{w
 await page.evaluate(async()=>{for(const img of document.images){img.loading='eager';await img.decode()}await document.fonts.ready});
 if(await page.locator('.hero-photo').isVisible()===false)throw Error('Hero photo hidden '+name);
 
-if(await page.locator('.hero-gallery .gallery-slide').count()!==5)throw Error('Expected five hero slides '+name);
+if(await page.locator('.hero-gallery .gallery-slide').count()!==6)throw Error('Expected six hero slides '+name);
 const pause=page.locator('.gallery-pause');
 if(await pause.getAttribute('aria-label')!=='Pause slideshow')throw Error('Autoplay not enabled '+name);
 await pause.click();
 if(await pause.getAttribute('aria-label')!=='Play slideshow')throw Error('Pause control failed '+name);
 await page.locator('.gallery-dots button[data-slide="0"]').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Uluwatu, Bali');
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tanah Lot, Bali');
 await page.locator('.gallery-next').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Phang Nga Bay');
-if(await page.locator('.gallery-caption strong').textContent()!=='Phang Nga Bay')throw Error('Destination caption not updated '+name);
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Ubud, Bali');
+if(await page.locator('.gallery-caption strong').textContent()!=='Ubud, Bali')throw Error('Destination caption not updated '+name);
 await page.locator('.gallery-prev').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Uluwatu, Bali');
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tanah Lot, Bali');
 await pause.click();
 await page.mouse.move(0,0);
 await page.locator('.hero-gallery').evaluate(el=>el.dispatchEvent(new MouseEvent('mouseleave')));
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Phang Nga Bay',null,{timeout:12000});
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Ubud, Bali',null,{timeout:12000});
 await page.emulateMedia({reducedMotion:'reduce'});
 await page.waitForFunction(()=>document.querySelector('.gallery-pause').getAttribute('aria-label')==='Play slideshow');
 await page.locator('.gallery-dots button[data-slide="0"]').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Uluwatu, Bali');
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tanah Lot, Bali');
 await page.emulateMedia({reducedMotion:'no-preference'});
-console.log('PASS '+name+' gallery five images, pause, previous/next, captions, automatic rotation and reduced motion');
+console.log('PASS '+name+' gallery six images, pause, previous/next, captions, automatic rotation and reduced motion');
 
 if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow '+name);
 if(await page.locator('.advanced').getAttribute('open')!==null)throw Error('Advanced controls expanded by default');
