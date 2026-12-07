@@ -75,6 +75,17 @@ await Promise.all([page.waitForURL(target),page.locator('#travelSubmit').click()
 check(page.url()===target,'One-click direct tracked navigation '+mode);
 }
 await page.goto(base+'/#travel',{waitUntil:'networkidle'});
+await page.locator('[data-mode="flights"]').click();
+await page.locator('#travelOrigin').fill('Adelaide (ADL)');await page.locator('#travelDestination').fill('Bali (DPS)');
+await page.locator('#travelStart').fill(year+'-02-01');await page.locator('#travelEnd').fill(year+'-02-10');await page.locator('#travelAdults').fill('2');await page.locator('#travelChildren').fill('2');await page.locator('#travelAges').fill('1,3');await page.locator('#travelCabin').selectOption('Business');
+const generated=await page.evaluate(()=>googleFlightSearch({origin:'ADL',destination:'DPS',start:document.querySelector('#travelStart').value,end:document.querySelector('#travelEnd').value,adults:2,ages:[1,3],cabin:'Business'}).href);
+function decodeTop(url){const b=Buffer.from(new URL(url).searchParams.get('tfs'),'base64url');let i=0;const fields=[];function v(){let n=0,shift=0;while(i<b.length){const x=b[i++];n|=(x&127)<<shift;if(!(x&128))return n;shift+=7}throw Error('invalid varint')}while(i<b.length){const key=v(),type=key&7,id=key>>>3;if(type===0)fields.push([id,v()]);else if(type===2){const len=v();fields.push([id,b.subarray(i,i+len)]);i+=len}else throw Error('invalid wire type')}return fields}
+const fields=decodeTop(generated);check(JSON.stringify(fields.filter(x=>x[0]===8).map(x=>x[1]))==='[1,1,2,4]','Two adults, one child and one lap infant');check(fields.some(x=>x[0]===9&&x[1]===3),'Business cabin encoded');check(fields.filter(x=>x[0]===3).length===2,'Outbound and return legs');
+await page.route('https://www.google.com/travel/flights**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Google Flights outbound test</body></html>'}));
+await Promise.all([page.waitForURL(generated),page.locator('#compareGoogle').click()]);
+await page.goto(base+'/#travel',{waitUntil:'networkidle'});check(await page.locator('#travelAges').inputValue()==='1,3'&&await page.locator('#travelCabin').inputValue()==='Business','Travel form retained after provider navigation');
+await page.locator('#travelChildren').fill('0');
+console.log('PASS '+name+' Google Flights age-aware passenger encoding and travel search restoration');
 await page.locator('.fifo-promo a').click();await page.locator('#planner').waitFor({state:'visible'});
 await page.locator('#pattern').selectOption('14,7');
 await page.locator('#start').fill(anchor);
