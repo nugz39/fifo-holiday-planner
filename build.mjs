@@ -19,6 +19,8 @@ const photos={
 };
 const dir='dist';await fs.mkdir(dir+'/images',{recursive:true});
 for(const f of ['index.html','robots.txt','favicon.svg'])await fs.copyFile(f,dir+'/'+f);
+await fs.mkdir(dir+'/assets',{recursive:true});
+for(const f of ['planning-engine.js','annual-planner.js'])await fs.copyFile('assets/'+f,dir+'/assets/'+f);
 const ua='SwingAway/1.0 (https://fifo-holiday-planner.vercel.app; licensed image attribution)';
 const headers={'User-Agent':ua,'Accept':'application/json'};
 const clean=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').trim();
