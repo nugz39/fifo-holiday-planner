@@ -2,11 +2,11 @@ import fs from 'node:fs/promises';
 import sharp from 'sharp';
 const photos={
   "hero": "Tanah-Lot Bali Indonesia Pura-Tanah-Lot-01.jpg",
-  "DPS": "Ramayana Kecak Dance Performance after sunset.jpg",
+  "DPS": "Tegallalang Rice Terraces Bali.jpg",
   "SIN": "Supertrees by night.jpg",
-  "OOL": "Surfers Paradise, Gold Coast.jpg",
-  "HKT": "Long-tail-boats-Phang-Nga-Bay P9180180.jpg",
-  "NAN": "Mamanuca island.jpg",
+  "OOL": "The Gold Coaster Dreamworld June 2021.jpg",
+  "HKT": "Playa Maya, Ko Phi Phi, Tailandia, 2013-08-19, DD 13.JPG",
+  "NAN": "Coral reef, Naviti island, Yasawa, Fiji - August 2016.jpg",
   "ZQN": "The Shotover Jet. Queenstown NZ (9561460958).jpg",
   "HND": "Shibuya crossing at night.jpg",
   "CNS": "Great Barrier Reef Corals.jpg",
