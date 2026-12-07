@@ -31,20 +31,20 @@ if(await pause.getAttribute('aria-label')!=='Pause slideshow')throw Error('Autop
 await pause.click();
 if(await pause.getAttribute('aria-label')!=='Play slideshow')throw Error('Pause control failed '+name);
 await page.locator('.gallery-dots button[data-slide="0"]').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Nusa Dua, Bali');
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Uluwatu, Bali');
 await page.locator('.gallery-next').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Phuket');
-if(await page.locator('.gallery-caption strong').textContent()!=='Phuket')throw Error('Destination caption not updated '+name);
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Phang Nga Bay');
+if(await page.locator('.gallery-caption strong').textContent()!=='Phang Nga Bay')throw Error('Destination caption not updated '+name);
 await page.locator('.gallery-prev').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Nusa Dua, Bali');
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Uluwatu, Bali');
 await pause.click();
 await page.mouse.move(0,0);
 await page.locator('.hero-gallery').evaluate(el=>el.dispatchEvent(new MouseEvent('mouseleave')));
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Phuket',null,{timeout:12000});
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Phang Nga Bay',null,{timeout:12000});
 await page.emulateMedia({reducedMotion:'reduce'});
 await page.waitForFunction(()=>document.querySelector('.gallery-pause').getAttribute('aria-label')==='Play slideshow');
 await page.locator('.gallery-dots button[data-slide="0"]').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Nusa Dua, Bali');
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Uluwatu, Bali');
 await page.emulateMedia({reducedMotion:'no-preference'});
 console.log('PASS '+name+' gallery five images, pause, previous/next, captions, automatic rotation and reduced motion');
 
