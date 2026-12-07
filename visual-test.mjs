@@ -60,7 +60,7 @@ check((await page.locator('#travelDestination').inputValue()).includes('Bali'),'
 await page.locator('#travelOrigin').fill('Adelaide (ADL)');
 await page.locator('#travelStart').fill(year+'-02-01');await page.locator('#travelEnd').fill(year+'-02-10');
 const modes=[['flights','lonMXCoATX2'],['hotels','9UGIiIqATX2'],['packages','JRqQVquATX2'],['cars','1Xh1XuxATX2'],['activities','QEGliHwATX2']];
-for(const [mode,code] of modes){await page.locator('[data-mode="'+mode+'"]').click();await page.locator('#travelSubmit').click();check(await page.locator('#travelHandoff').isVisible(),'Public search '+mode);check(await page.locator('#travelPartner').getAttribute('href')==='https://www.trip.com/t/'+code,'Correct tracked link '+mode);check(await page.locator('#fifo').isHidden(),'No roster requirement '+mode');}
+for(const [mode,code] of modes){await page.locator('[data-mode="'+mode+'"]').click();await page.locator('#travelSubmit').click();check(await page.locator('#travelHandoff').isVisible(),'Public search '+mode);check(await page.locator('#travelPartner').getAttribute('href')==='https://www.trip.com/t/'+code,'Correct tracked link '+mode);check(await page.locator('#fifo').isHidden(),'No roster requirement '+mode);}
 await page.locator('.fifo-promo a').click();await page.locator('#planner').waitFor({state:'visible'});
 await page.locator('#pattern').selectOption('14,7');
 await page.locator('#start').fill(anchor);
