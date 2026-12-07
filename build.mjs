@@ -1,21 +1,21 @@
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
 const photos={
-  "hero": "Beachfront of Paradisus by Meliá Bali in Nusa Dua.jpg",
-  "DPS": "Main swimming pool at Paradisus by Meliá Bali.jpg",
-  "SIN": "Skyline of Singapore from Marina Bay Sands.jpg",
-  "OOL": "Gold Coast - Surfer's Paradise - Beach.jpg",
-  "HKT": "Patong Beach in Phuket.jpg",
-  "NAN": "Sheraton Denarau poolside view.jpg",
-  "ZQN": "Lake Wakatipu, Queenstown.jpg",
-  "HND": "A view of Tokyo city from Shibuya Sky, Tokyo, Japan.jpg",
-  "CNS": "The Lagoon, Cairns Esplanade.JPG",
-  "MEL": "Yarra Melbourne.JPG",
-  "ADL": "OIC glenelg beach N from moseley.jpg",
-  "HBA": "Hobart waterfront.jpg",
-  "DRW": "Darwin Waterfront.jpg",
-  "PER": "AUS Perth, Cottesloe, Cottesloe Beach 001.jpg",
-  "SYD": "Opera House from Sydney Harbour.jpg"
+  "hero": "Tanah-Lot Bali Indonesia Pura-Tanah-Lot-01.jpg",
+  "DPS": "Ramayana Kecak Dance Performance after sunset.jpg",
+  "SIN": "Supertrees by night.jpg",
+  "OOL": "Surfers Paradise, Gold Coast.jpg",
+  "HKT": "Long-tail-boats-Phang-Nga-Bay P9180180.jpg",
+  "NAN": "Mamanuca island.jpg",
+  "ZQN": "The Shotover Jet. Queenstown NZ (9561460958).jpg",
+  "HND": "Shibuya crossing at night.jpg",
+  "CNS": "Great Barrier Reef Corals.jpg",
+  "MEL": "Hosier Lane Street Art Melbourne.jpg",
+  "ADL": "Stall at Central Market 1.jpg",
+  "HBA": "Salamanca Markets, June 2026, Hobart, Tasmania.jpg",
+  "DRW": "Sunset over Darwin's Mindil beach.jpg",
+  "PER": "Quokka near Caroline Thomson Cabins, July 2026.jpg",
+  "SYD": "Sydneyoperahouse at night.jpg"
 };
 const dir='dist';await fs.mkdir(dir+'/images',{recursive:true});
 for(const f of ['index.html','robots.txt','favicon.svg'])await fs.copyFile(f,dir+'/'+f);
@@ -27,7 +27,7 @@ const clean=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').trim()
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const credits=[];
 for(const [key,file] of Object.entries(photos)){
-const width=key==='hero'?1600:900;
+const width=['hero','DPS','HKT','NAN','OOL','SIN'].includes(key)?1600:1200;
 const params=new URLSearchParams({action:'query',format:'json',titles:'File:'+file,prop:'imageinfo',iiprop:'url|extmetadata|size',iiurlwidth:String(width)});
 const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params,{headers,signal:AbortSignal.timeout(25000)});
 if(!response.ok)throw Error('Commons metadata '+response.status+' '+file);
@@ -37,7 +37,7 @@ const meta=info.extmetadata||{},license=clean(meta.LicenseShortName?.value),auth
 if(!/^(CC BY(?:-SA)? [234]\.\d|CC0|Public domain)/i.test(license)||!author)throw Error('Unverified licence or author '+file+' '+license);
 const photo=await fetch(info.thumburl||info.url,{headers:{'User-Agent':ua},signal:AbortSignal.timeout(30000)});if(!photo.ok)throw Error('Photo '+photo.status+' '+file);
 const raw=Buffer.from(await photo.arrayBuffer());const img=sharp(raw);const details=await img.metadata();if(!details.width||details.width<640)throw Error('Image too small '+file);
-await img.rotate().resize({width,withoutEnlargement:true}).webp({quality:82}).toFile(dir+'/images/'+key.toLowerCase()+'.webp');
+await img.rotate().resize({width,withoutEnlargement:true}).webp({quality:85}).toFile(dir+'/images/'+key.toLowerCase()+'.webp');
 credits.push('<li><a href="'+escape(info.descriptionurl)+'">'+escape(file)+'</a> — '+escape(author)+' · <a href="'+escape(licenseUrl)+'">'+escape(license)+'</a> · resized and converted to WebP.</li>');
 console.log('Verified '+key+' '+details.width+'px '+license);
 await new Promise(r=>setTimeout(r,500));
