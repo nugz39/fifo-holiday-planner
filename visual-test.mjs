@@ -5,9 +5,10 @@ import { brotliDecompressSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import chromiumBinary from '@sparticuz/chromium';
-const root=path.resolve('dist');
+const root=path.resolve('dist'),qaRoot=path.resolve('.swingaway-qa');
+let preview=false;
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain'};
-const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname;const filename=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!filename.startsWith(root+'/'))throw Error('invalid path');const data=await fs.readFile(filename);res.writeHead(200,{'Content-Type':contentTypes[path.extname(filename)]||'application/octet-stream'});res.end(data)}catch{res.writeHead(404);res.end('Not found')}});
+const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname;const p=pathname==='/'?'/index.html':pathname==='/fifo-planner'?'/fifo-planner.html':pathname;const dir=preview&&(p==='/index.html'||p.startsWith('/assets/'))?qaRoot:root;const filename=path.resolve(dir,'.'+p);if(!filename.startsWith(dir+'/'))throw Error('invalid path');const data=await fs.readFile(filename);res.writeHead(200,{'Content-Type':contentTypes[path.extname(filename)]||'application/octet-stream'});res.end(data)}catch{res.writeHead(404);res.end('Not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
 const bin=await chromiumBinary.executablePath();
@@ -17,11 +18,23 @@ const archive=await fs.readFile('node_modules/@sparticuz/chromium/bin/al2023.tar
 execFileSync('tar',['-x','-C',libRoot],{input:brotliDecompressSync(archive)});
 async function libraryDirs(dir){const result=[];const entries=await fs.readdir(dir,{withFileTypes:true});if(entries.some(e=>e.name.includes('.so')))result.push(dir);for(const e of entries){if(e.isDirectory())result.push(...await libraryDirs(path.join(dir,e.name)))}return result}
 const dirs=await libraryDirs(libRoot);const env={...process.env,LD_LIBRARY_PATH:[...dirs,process.env.LD_LIBRARY_PATH||''].filter(Boolean).join(':')};console.log('Chromium bundled library directories: '+dirs.join(', '));
-const launch=()=>chromium.launch({executablePath:bin,args:chromiumBinary.args,headless:true,env});await fs.mkdir(root+'/qa',{recursive:true});
+const launch=()=>chromium.launch({executablePath:bin,args:chromiumBinary.args,headless:true,env});await fs.mkdir(qaRoot+'/qa',{recursive:true});
 const errors=[];
 try{
 for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['mobile',390,844,true]]){
-const browser=await launch();try{const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:'light'});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));await page.goto(base,{waitUntil:'networkidle',timeout:30000});
+const browser=await launch();try{const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:'light'});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));preview=false;await page.goto(base,{waitUntil:'networkidle',timeout:30000});
+if(await page.locator('#fifo,#planner,#pattern').count()!==0)throw Error('Public home exposes planner');
+if(!(await page.locator('#travelForm').isVisible()))throw Error('Public travel search missing');
+if(await page.locator('#discover .feature-card').count()!==6||await page.locator('.gallery-slide').count()!==7)throw Error('Public gallery changed');
+await page.locator('#discover [data-destination="HND"]').click();
+if(!(await page.locator('#travelDestination').inputValue()).includes('Tokyo'))throw Error('Public destination search broken');
+await page.locator('.fifo-promo a').click();await page.waitForURL(base+'/fifo-planner');
+if(!(await page.locator('#fifo-premium').isVisible())||await page.locator('#pattern,#planner').count()!==0)throw Error('Premium landing missing or exposes ungated tools');
+if(!(await page.getByText('Paid access coming soon',{exact:true}).isVisible()))throw Error('Premium launch status missing');
+await page.locator('.premium-launch a').click();await page.waitForURL(base+'/#travel');
+if(!(await page.locator('#travelForm').isVisible()))throw Error('Return to travel search failed');
+console.log('PASS '+name+' independent public travel and premium FIFO pages; no ungated planner');
+preview=true;await page.goto(base,{waitUntil:'networkidle',timeout:30000});
 await page.evaluate(async()=>{for(const img of document.images){img.loading='eager';await img.decode()}await document.fonts.ready});
 const check=(ok,msg)=>{if(!ok)throw Error(name+': '+msg)};
 if(await page.locator('.hero-photo').isVisible()===false)throw Error('Hero photo hidden '+name);
@@ -57,7 +70,7 @@ console.log('PASS '+name+' gallery seven images, pause, previous/next, captions,
 
 if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow '+name);
 if(await page.locator('.advanced').getAttribute('open')!==null)throw Error('Advanced controls expanded by default');
-await page.screenshot({path:root+'/qa/'+name+'.png',fullPage:true,animations:'disabled'});
+await page.screenshot({path:qaRoot+'/qa/'+name+'.png',fullPage:true,animations:'disabled'});
 
 const year=new Date().getUTCFullYear()+1,anchor=year+'-01-04';
 check(await page.locator('#fifo').isHidden()&&await page.locator('#travelForm').isVisible(),'FIFO optional by default');
@@ -118,7 +131,7 @@ await page.locator('#travelForm').waitFor({state:'visible'});
 check((await page.locator('#travelOrigin').inputValue()).includes('ADL')&&(await page.locator('#travelDestination').inputValue()).includes('DPS')&&await page.locator('#travelChildren').inputValue()==='2'&&await page.locator('#travelAges').inputValue()==='1,4','FIFO to travel transfer');
 check(await page.evaluate(()=>{const a=document.querySelector('#travelStart').value,b=document.querySelector('#travelEnd').value;return (Date.parse(b)-Date.parse(a))/86400000===2}),'Edited FIFO dates transferred');
 check(await page.locator('#travelFifoNotice').isVisible(),'Return buffer notice');
-await page.screenshot({path:root+'/qa/'+name+'-results.png',fullPage:true,animations:'disabled'});
+await page.screenshot({path:qaRoot+'/qa/'+name+'-results.png',fullPage:true,animations:'disabled'});
 await page.locator('.fifo-promo a').click();await page.locator('#planner').waitFor({state:'visible'});
 await page.reload({waitUntil:'networkidle'});
 check(await page.locator('#airport').inputValue()==='ADL'&&await page.locator('#destination').inputValue()==='DPS'&&await page.locator('#childAges').inputValue()==='1,4','Scenario D preferences restored');
@@ -136,7 +149,7 @@ check(await page.locator('#annualCalendar .annual-day').count()>0,'Annual calend
 console.log('PASS '+name+' direct one-click navigation for five Trip.com links (intercepted outbound requests), FIFO handoff, roster scenarios, leave engine and persistence');
 await page.locator('#themeToggle').click();
 if(await page.locator('html').getAttribute('data-theme')!=='dark')throw Error('Dark mode toggle failed');
-await page.locator('#planner').scrollIntoViewIfNeeded();await page.screenshot({path:root+'/qa/'+name+'-dark.png',fullPage:true,animations:'disabled'});
+await page.locator('#planner').scrollIntoViewIfNeeded();await page.screenshot({path:qaRoot+'/qa/'+name+'-dark.png',fullPage:true,animations:'disabled'});
 console.log('PASS '+name+' browser render, all visible photos, booking workflow and night mode');}finally{await browser.close().catch(()=>{});}
 }
 if(errors.length)throw Error(errors.join('\n'));

@@ -42,9 +42,13 @@ const approvedPhotos={
   }
 };
 const dir='dist';await fs.mkdir(dir+'/images',{recursive:true});
-for(const f of ['index.html','robots.txt','favicon.svg'])await fs.copyFile(f,dir+'/'+f);
+for(const f of ['robots.txt','favicon.svg'])await fs.copyFile(f,dir+'/'+f);
 await fs.mkdir(dir+'/assets',{recursive:true});
-for(const f of ['planning-engine.js','annual-planner.js'])await fs.copyFile('assets/'+f,dir+'/assets/'+f);
+await fs.mkdir('.swingaway-qa/assets',{recursive:true});
+await fs.copyFile('index.html','.swingaway-qa/index.html');
+for(const f of ['planning-engine.js','annual-planner.js'])await fs.copyFile('assets/'+f,'.swingaway-qa/assets/'+f);
+await fs.copyFile('travel.html',dir+'/index.html');
+await fs.copyFile('fifo-planner.html',dir+'/fifo-planner.html');
 const ua='SwingAway/1.0 (https://fifo-holiday-planner.vercel.app; licensed image attribution)';
 const headers={'User-Agent':ua,'Accept':'application/json'};
 const clean=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').trim();
