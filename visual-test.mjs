@@ -23,19 +23,20 @@ try{
 for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['mobile',390,844,true]]){
 const browser=await launch();try{const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:'light'});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));await page.goto(base,{waitUntil:'networkidle',timeout:30000});
 await page.evaluate(async()=>{for(const img of document.images){img.loading='eager';await img.decode()}await document.fonts.ready});
+const check=(ok,msg)=>{if(!ok)throw Error(name+': '+msg)};
 if(await page.locator('.hero-photo').isVisible()===false)throw Error('Hero photo hidden '+name);
 
 if(await page.locator('.hero-gallery .gallery-slide').count()!==7)throw Error('Expected seven hero slides '+name);
 check(await page.locator('#discover .feature-card').count()===6,'Six discovery cards');
 check(await page.locator('#discover [data-destination="DPS"]').count()===1,'One Bali card');
 check(await page.locator('#discover [data-destination="HND"]').count()===1,'Tokyo card');
-await page.locator('.gallery-dots button[data-slide="6"]').click();
-await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tokyo');
-await page.locator('.gallery-slide.is-active').evaluate(img=>img.decode());
 const pause=page.locator('.gallery-pause');
 if(await pause.getAttribute('aria-label')!=='Pause slideshow')throw Error('Autoplay not enabled '+name);
 await pause.click();
 if(await pause.getAttribute('aria-label')!=='Play slideshow')throw Error('Pause control failed '+name);
+await page.locator('.gallery-dots button[data-slide="6"]').click();
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tokyo');
+await page.locator('.gallery-slide.is-active').evaluate(img=>img.decode());
 await page.locator('.gallery-dots button[data-slide="0"]').click();
 await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tanah Lot, Bali');
 await page.locator('.gallery-next').click();
@@ -57,7 +58,7 @@ console.log('PASS '+name+' gallery seven images, pause, previous/next, captions,
 if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow '+name);
 if(await page.locator('.advanced').getAttribute('open')!==null)throw Error('Advanced controls expanded by default');
 await page.screenshot({path:root+'/qa/'+name+'.png',fullPage:true,animations:'disabled'});
-const check=(ok,msg)=>{if(!ok)throw Error(name+': '+msg)};
+
 const year=new Date().getUTCFullYear()+1,anchor=year+'-01-04';
 check(await page.locator('#fifo').isHidden()&&await page.locator('#travelForm').isVisible(),'FIFO optional by default');
 check(await page.locator('#start').inputValue()===''&&await page.locator('#airport').inputValue()==='','Unconfirmed defaults');
