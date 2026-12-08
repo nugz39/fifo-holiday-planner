@@ -3,7 +3,6 @@ import sharp from 'sharp';
 import {createHash} from 'node:crypto';
 const photos={
   "ZQN": "The Shotover Jet. Queenstown NZ (9561460958).jpg",
-  "HND": "Shibuya crossing at night.jpg",
   "CNS": "Great Barrier Reef Corals.jpg",
   "MEL": "Hosier Lane Street Art Melbourne.jpg",
   "ADL": "Stall at Central Market 1.jpg",
@@ -13,6 +12,10 @@ const photos={
   "SYD": "Sydneyoperahouse at night.jpg"
 };
 const approvedPhotos={
+  "hnd": {
+    "sha256": "30121935ca9ca03e1241c7a62ab4fe8169cf0e5ed41d4a61fb511f899b57f92f",
+    "label": "Tokyo city lights — AI-generated illustration approved by the site owner"
+  },
   "hero": {
     "sha256": "72b4a5e91ca42a5f7ebd38567fd247b75f46baede49f7c5073abf3dc8813fa7c",
     "label": "Tanah Lot temple sunset"
@@ -53,7 +56,7 @@ for(const [key,{sha256,label}] of Object.entries(approvedPhotos)){
  const meta=await sharp(file).metadata();
  if(meta.format!=='webp'||!meta.width||meta.width<640)throw Error('Invalid approved image: '+key);
  await fs.writeFile(dir+'/images/'+key+'.webp',file);
- credits.push('<li>'+escape(label)+' — site owner supplied; original attribution and licence details not independently verified.</li>');
+ credits.push('<li>'+escape(label)+(key==='hnd'?' — generated for SwingAway.':' — site owner supplied; original attribution and licence details not independently verified.')+'</li>');
  console.log('Verified exact owner-approved image '+key+' SHA256 '+sha256);
 }
 for(const [key,file] of Object.entries(photos)){

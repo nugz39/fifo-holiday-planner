@@ -25,7 +25,13 @@ const browser=await launch();try{const ctx=await browser.newContext({viewport:{w
 await page.evaluate(async()=>{for(const img of document.images){img.loading='eager';await img.decode()}await document.fonts.ready});
 if(await page.locator('.hero-photo').isVisible()===false)throw Error('Hero photo hidden '+name);
 
-if(await page.locator('.hero-gallery .gallery-slide').count()!==6)throw Error('Expected six hero slides '+name);
+if(await page.locator('.hero-gallery .gallery-slide').count()!==7)throw Error('Expected seven hero slides '+name);
+check(await page.locator('#discover .feature-card').count()===6,'Six discovery cards');
+check(await page.locator('#discover [data-destination="DPS"]').count()===1,'One Bali card');
+check(await page.locator('#discover [data-destination="HND"]').count()===1,'Tokyo card');
+await page.locator('.gallery-dots button[data-slide="6"]').click();
+await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tokyo');
+await page.locator('.gallery-slide.is-active').evaluate(img=>img.decode());
 const pause=page.locator('.gallery-pause');
 if(await pause.getAttribute('aria-label')!=='Pause slideshow')throw Error('Autoplay not enabled '+name);
 await pause.click();
@@ -46,7 +52,7 @@ await page.waitForFunction(()=>document.querySelector('.gallery-pause').getAttri
 await page.locator('.gallery-dots button[data-slide="0"]').click();
 await page.waitForFunction(()=>document.querySelector('.gallery-slide.is-active')?.dataset.place==='Tanah Lot, Bali');
 await page.emulateMedia({reducedMotion:'no-preference'});
-console.log('PASS '+name+' gallery six images, pause, previous/next, captions, automatic rotation and reduced motion');
+console.log('PASS '+name+' gallery seven images, pause, previous/next, captions, automatic rotation and reduced motion');
 
 if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow '+name);
 if(await page.locator('.advanced').getAttribute('open')!==null)throw Error('Advanced controls expanded by default');
