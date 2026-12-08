@@ -1,12 +1,7 @@
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
+import {createHash} from 'node:crypto';
 const photos={
-  "hero": "Tanah-Lot Bali Indonesia Pura-Tanah-Lot-01.jpg",
-  "DPS": "Tegallalang Rice Terraces Bali.jpg",
-  "SIN": "Supertrees by night.jpg",
-  "OOL": "The Gold Coaster Dreamworld June 2021.jpg",
-  "HKT": "Playa Maya, Ko Phi Phi, Tailandia, 2013-08-19, DD 13.JPG",
-  "NAN": "Coral reef, Naviti island, Yasawa, Fiji - August 2016.jpg",
   "ZQN": "The Shotover Jet. Queenstown NZ (9561460958).jpg",
   "HND": "Shibuya crossing at night.jpg",
   "CNS": "Great Barrier Reef Corals.jpg",
@@ -17,6 +12,32 @@ const photos={
   "PER": "Quokka near Caroline Thomson Cabins, July 2026.jpg",
   "SYD": "Sydneyoperahouse at night.jpg"
 };
+const approvedPhotos={
+  "hero": {
+    "sha256": "72b4a5e91ca42a5f7ebd38567fd247b75f46baede49f7c5073abf3dc8813fa7c",
+    "label": "Tanah Lot temple sunset"
+  },
+  "dps": {
+    "sha256": "70df067e8a0bea9608a245dcddd8af342ffdfee291221f82589a8c274e447a94",
+    "label": "Bali rice terraces"
+  },
+  "hkt": {
+    "sha256": "e5942badbf50e081b18b38fd3d3d0e15f1ba15396f2bc312402bf1fb1ef75437",
+    "label": "Thailand island lagoon"
+  },
+  "sin": {
+    "sha256": "361d9611d110bbb7d89a48b6ce0d6f76470e9e9737ac1641662be3096a040ebd",
+    "label": "Gardens by the Bay"
+  },
+  "ool": {
+    "sha256": "a784cdbf2780146d7d19b127c309f8831490cae74237aa4f3209016105310915",
+    "label": "Gold Coast theme park family ride"
+  },
+  "nan": {
+    "sha256": "d01fec0416f03c46acfcc7d74f15ab095294d32450cdc63e40c43abc021e5a06",
+    "label": "Fiji snorkelling"
+  }
+};
 const dir='dist';await fs.mkdir(dir+'/images',{recursive:true});
 for(const f of ['index.html','robots.txt','favicon.svg'])await fs.copyFile(f,dir+'/'+f);
 await fs.mkdir(dir+'/assets',{recursive:true});
@@ -26,6 +47,15 @@ const headers={'User-Agent':ua,'Accept':'application/json'};
 const clean=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').trim();
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const credits=[];
+for(const [key,{sha256,label}] of Object.entries(approvedPhotos)){
+ const file=await fs.readFile('assets/approved/'+key+'.webp');
+ if(createHash('sha256').update(file).digest('hex')!==sha256)throw Error('Approved photo checksum mismatch: '+key);
+ const meta=await sharp(file).metadata();
+ if(meta.format!=='webp'||!meta.width||meta.width<640)throw Error('Invalid approved image: '+key);
+ await fs.writeFile(dir+'/images/'+key+'.webp',file);
+ credits.push('<li>'+escape(label)+' — site owner supplied; original attribution and licence details not independently verified.</li>');
+ console.log('Verified exact owner-approved image '+key+' SHA256 '+sha256);
+}
 for(const [key,file] of Object.entries(photos)){
 const width=['hero','DPS','HKT','NAN','OOL','SIN'].includes(key)?1600:1200;
 const params=new URLSearchParams({action:'query',format:'json',titles:'File:'+file,prop:'imageinfo',iiprop:'url|extmetadata|size',iiurlwidth:String(width)});
@@ -42,7 +72,7 @@ credits.push('<li><a href="'+escape(info.descriptionurl)+'">'+escape(file)+'</a>
 console.log('Verified '+key+' '+details.width+'px '+license);
 await new Promise(r=>setTimeout(r,500));
 }
-await fs.writeFile(dir+'/photo-credits.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Photo credits | SwingAway</title><body style="font:16px/1.7 system-ui;max-width:850px;margin:40px auto;padding:20px"><a href="/">SwingAway home</a><h1>Photography credits</h1><p>Photographs from Wikimedia Commons. Each image retains its listed licence; see original for full attribution.</p><ul>'+credits.join('')+'</ul></body></html>');
+await fs.writeFile(dir+'/photo-credits.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Photo credits | SwingAway</title><body style="font:16px/1.7 system-ui;max-width:850px;margin:40px auto;padding:20px"><a href="/">SwingAway home</a><h1>Photography credits</h1><p>Gallery photos supplied by the site owner. Other photographs from Wikimedia Commons retain their listed licences; see original for full attribution.</p><ul>'+credits.join('')+'</ul></body></html>');
 const overlay=Buffer.from('<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg"><rect width="590" height="630" fill="#0F2942"/><text x="55" y="105" fill="#fff" font-size="38" font-family="sans-serif" font-weight="bold">SwingAway</text><text x="55" y="265" fill="#fff" font-size="64" font-family="sans-serif" font-weight="bold">Clock off.</text><text x="55" y="345" fill="#F58A73" font-size="64" font-family="sans-serif" font-weight="bold">Take off.</text><text x="55" y="450" fill="#fff" font-size="24" font-family="sans-serif">Holidays built around your FIFO roster.</text></svg>');
 await sharp(dir+'/images/hero.webp').resize(1200,630,{fit:'cover'}).composite([{input:overlay}]).jpeg({quality:88}).toFile(dir+'/images/social.jpg');
 console.log('All '+credits.length+' photos and social artwork packaged locally');
