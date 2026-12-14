@@ -49,6 +49,7 @@ await fs.copyFile('index.html','.swingaway-qa/index.html');
 for(const f of ['planning-engine.js','annual-planner.js'])await fs.copyFile('assets/'+f,'.swingaway-qa/assets/'+f);
 await fs.copyFile('travel.html',dir+'/index.html');
 await fs.copyFile('fifo-planner.html',dir+'/fifo-planner.html');
+await fs.copyFile('assets/fifo-preview.js',dir+'/assets/fifo-preview.js');
 const ua='SwingAway/1.0 (https://fifo-holiday-planner.vercel.app; licensed image attribution)';
 const headers={'User-Agent':ua,'Accept':'application/json'};
 const clean=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').trim();
