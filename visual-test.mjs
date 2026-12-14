@@ -8,7 +8,7 @@ import chromiumBinary from '@sparticuz/chromium';
 const root=path.resolve('dist'),qaRoot=path.resolve('.swingaway-qa');
 let preview=false;
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain'};
-const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname;const p=pathname==='/'?'/index.html':pathname==='/fifo-planner'?'/fifo-planner.html':pathname;const dir=preview&&(p==='/index.html'||p.startsWith('/assets/'))?qaRoot:root;const filename=path.resolve(dir,'.'+p);if(!filename.startsWith(dir+'/'))throw Error('invalid path');const data=await fs.readFile(filename);res.writeHead(200,{'Content-Type':contentTypes[path.extname(filename)]||'application/octet-stream'});res.end(data)}catch{res.writeHead(404);res.end('Not found')}});
+const server=http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname;const p=pathname==='/'?'/index.html':pathname==='/fifo-planner'?'/fifo-planner.html':pathname==='/sample-fifo-plan'?'/sample-fifo-plan.html':pathname;const dir=preview&&(p==='/index.html'||p.startsWith('/assets/'))?qaRoot:root;const filename=path.resolve(dir,'.'+p);if(!filename.startsWith(dir+'/'))throw Error('invalid path');const data=await fs.readFile(filename);res.writeHead(200,{'Content-Type':contentTypes[path.extname(filename)]||'application/octet-stream'});res.end(data)}catch{res.writeHead(404);res.end('Not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
 const bin=await chromiumBinary.executablePath();
@@ -39,6 +39,7 @@ await page.locator('#previewResult').waitFor({state:'visible'});if(await page.lo
 await page.locator('#previewNights').fill('7');await page.locator('#previewLeave').fill('3');await page.locator('#fifoPreviewForm button').click();await page.locator('#previewResult').waitFor({state:'visible'});
 if(await page.locator('#previewResultLeave').textContent()!=='3 annual leave shifts')throw Error('Personalised preview wrong seven-night result');
 await page.locator('#previewLeave').fill('0');await page.locator('#fifoPreviewForm button').click();if(await page.locator('#previewResult').isVisible()||!(await page.locator('#previewError').textContent()).includes('No dates fit'))throw Error('No-fit handling failed');
+const reportResponse=await ctx.request.get(base+'/sample-fifo-plan');if(!reportResponse.ok()||!(await reportResponse.text()).includes('Sample FIFO holiday plan'))throw Error('Public sample report missing');
 console.log('PASS '+name+' personalised roster preview: zero leave, paid-plan explanation, no-fit handling');
 await page.locator('.premium-launch a').click();await page.waitForURL(base+'/#travel');
 if(!(await page.locator('#travelForm').isVisible()))throw Error('Return to travel search failed');

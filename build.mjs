@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
+import report from './lib/fifo-report.cjs';
 import {createHash} from 'node:crypto';
 const photos={
   "ZQN": "The Shotover Jet. Queenstown NZ (9561460958).jpg",
@@ -49,6 +50,8 @@ await fs.copyFile('index.html','.swingaway-qa/index.html');
 for(const f of ['planning-engine.js','annual-planner.js'])await fs.copyFile('assets/'+f,'.swingaway-qa/assets/'+f);
 await fs.copyFile('travel.html',dir+'/index.html');
 await fs.copyFile('fifo-planner.html',dir+'/fifo-planner.html');
+const sample=report.createPlan({on:14,off:7,anchor:'2027-01-04',month:'2027-01',nights:7,leave:3,origin:'ADL',destination:'DPS',adults:2,ages:[1,4]},'2027-01-01');
+await fs.writeFile(dir+'/sample-fifo-plan.html',report.renderReport(sample,{sample:true}));
 await fs.copyFile('assets/fifo-preview.js',dir+'/assets/fifo-preview.js');
 const ua='SwingAway/1.0 (https://fifo-holiday-planner.vercel.app; licensed image attribution)';
 const headers={'User-Agent':ua,'Accept':'application/json'};
