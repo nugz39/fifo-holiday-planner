@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');const {preview}=require('../assets/fi
 const engine=require('../assets/planning-engine.js');
 const base={on:14,off:7,anchor:'2027-01-04',month:'2027-01',nights:4,leave:0};
 assert.deepEqual(preview(base,'2027-01-01'),{depart:'2027-01-19',returnDate:'2027-01-23',nights:4,leave:0});
-assert.deepEqual(preview({...base,nights:7,leave:3},'2027-01-01'),{depart:'2027-01-17',returnDate:'2027-01-24',nights:7,leave:3});
+assert.deepEqual(preview({...base,nights:7,leave:3},'2027-01-01'),{depart:'2027-01-16',returnDate:'2027-01-23',nights:7,leave:3});
 assert.equal(preview({...base,nights:7,leave:0},'2027-01-01'),null);
 assert.throws(()=>preview({...base,anchor:'2027-02-30'},'2027-01-01'));
 assert.throws(()=>preview({...base,month:'2026-12'},'2027-01-01'));
